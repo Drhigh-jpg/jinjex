@@ -39,6 +39,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
    LOADER
    ========================================================= */
 #loader {
+  --t: 1;
   position: fixed;
   inset: 0;
   z-index: 1000;
@@ -50,7 +51,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   gap: 28px;
   transition: transform 1.15s var(--ease) .35s, visibility 0s linear 1.6s;
   will-change: transform;
+  animation: loaderFailsafe .8s ease 12s forwards;
 }
+@keyframes loaderFailsafe { to { opacity: 0; visibility: hidden; pointer-events: none; } }
 #loader::after { /* soft vignette spotlight, echoes the Swagger campaign */
   content: "";
   position: absolute;
@@ -58,7 +61,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   pointer-events: none;
   background: radial-gradient(circle at 50% 46%, rgba(255,255,255,.07), transparent 42%);
   opacity: 0;
-  animation: fadeIn 2s ease 1.6s forwards;
+  animation: fadeIn calc(2s * var(--t)) ease calc(1.6s * var(--t)) forwards;
 }
 
 .loader-stage {
@@ -77,15 +80,15 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   transform: translate(-50%, -50%) scale(.85);
   filter: blur(6px);
 }
-.loader-emblems .e1 { animation: emblemFlash .95s var(--ease-out) .25s forwards; }
-.loader-emblems .e2 { animation: emblemFlash .95s var(--ease-out) .95s forwards; width: 50%; }
-.loader-emblems .e3 { animation: crownRise 1.5s var(--ease) 1.65s forwards; width: 46%; }
+.loader-emblems .e1 { animation: emblemFlash calc(.95s * var(--t)) var(--ease-out) calc(.25s * var(--t)) forwards; }
+.loader-emblems .e2 { animation: emblemFlash calc(.95s * var(--t)) var(--ease-out) calc(.95s * var(--t)) forwards; width: 50%; }
+.loader-emblems .e3 { animation: crownRise calc(1.5s * var(--t)) var(--ease) calc(1.65s * var(--t)) forwards; width: 46%; }
 
 .loader-mark {
   position: absolute;
   inset: 0;
   clip-path: inset(100% 0 0 0);
-  animation: markReveal 1.3s var(--ease) 2.35s forwards;
+  animation: markReveal calc(1.3s * var(--t)) var(--ease) calc(2.35s * var(--t)) forwards;
 }
 .loader-mark img { width: 100%; height: 100%; }
 .loader-mark .shine {
@@ -97,7 +100,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   -webkit-mask: url("../assets/img/logo.png") center / contain no-repeat;
           mask: url("../assets/img/logo.png") center / contain no-repeat;
   mix-blend-mode: overlay;
-  animation: shine 1.4s ease-in-out 3.35s forwards;
+  animation: shine calc(1.4s * var(--t)) ease-in-out calc(3.35s * var(--t)) forwards;
 }
 
 .loader-word {
@@ -113,7 +116,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   opacity: 0;
   transform: translateY(14px);
   filter: blur(4px);
-  animation: letterUp .9s var(--ease-out) forwards;
+  animation: letterUp calc(.9s * var(--t)) var(--ease-out) forwards;
 }
 
 .loader-tag {
@@ -123,7 +126,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   color: var(--muted);
   opacity: 0;
   margin-top: -14px;
-  animation: fadeIn 1s ease 3.6s forwards;
+  animation: fadeIn calc(1s * var(--t)) ease calc(3.6s * var(--t)) forwards;
 }
 
 .loader-bar {
@@ -741,6 +744,77 @@ body.scrim-on .scrim { opacity: 1; visibility: visible; transition: opacity .5s 
   white-space: nowrap;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* =========================================================
+   UTILITIES & SMALL COMPONENTS
+   ========================================================= */
+.skip-link {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 2000;
+  background: var(--white);
+  color: var(--black);
+  padding: 10px 16px;
+  font-size: .72rem;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  transform: translateY(-150%);
+  transition: transform .3s var(--ease-out);
+}
+.skip-link:focus { transform: none; }
+.noscript { position: relative; z-index: 60; margin: 0; padding: 12px var(--gutter); text-align: center; font-size: .8rem; background: var(--ink-2); }
+#view:focus { outline: none; }
+
+.link-btn {
+  font-size: .66rem;
+  letter-spacing: .25em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line-soft);
+  padding-bottom: 3px;
+  transition: color .3s ease, border-color .3s ease;
+}
+.link-btn:hover { color: var(--white); border-color: var(--white); }
+.opt-label .size-picked { color: var(--white); }
+.share-btn { justify-self: center; margin-top: 6px; }
+
+.sort { display: inline-flex; align-items: center; gap: 12px; }
+.sort select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.2'/%3E%3C/svg%3E") no-repeat right 2px center;
+  color: var(--white);
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  font: inherit;
+  font-size: .72rem;
+  letter-spacing: .12em;
+  padding: 6px 20px 6px 0;
+  cursor: pointer;
+}
+.sort select option { background: var(--ink); color: var(--white); }
+@media (max-width: 560px) {
+  .section-head { flex-wrap: wrap; }
+  .sort > span { display: none; }
+}
+
+.qty-lg { margin: 0 0 28px; gap: 0; border: 1px solid var(--line-soft); display: inline-flex; }
+.qty-lg button { width: 46px; height: 44px; border: 0; font-size: 1rem; }
+.qty-lg button:hover { background: var(--ink-2); }
+.qty-lg output { min-width: 44px; text-align: center; font-size: .9rem; }
+
+.sizes.nudge { animation: nudge .5s ease; }
+@keyframes nudge { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+.size-guide { width: min(560px, 100%); }
+.size-guide h2 { margin: 0 0 12px; font-family: var(--serif); font-weight: 400; font-size: 1.6rem; letter-spacing: .06em; }
+.size-guide p { color: var(--muted); font-size: .85rem; line-height: 1.7; margin: 0 0 22px; }
+.size-guide table { width: 100%; border-collapse: collapse; font-size: .85rem; margin-bottom: 22px; }
+.size-guide th, .size-guide td { padding: 14px 8px; text-align: center; border-bottom: 1px solid var(--line-soft); }
+.size-guide th { font-weight: 400; font-size: .64rem; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); }
+.size-guide td:first-child { letter-spacing: .15em; }
+.size-guide .size-note { font-size: .78rem; }
 
 /* =========================================================
    REDUCED MOTION

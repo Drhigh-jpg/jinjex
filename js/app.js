@@ -82,7 +82,12 @@
     const count = $('.loader-count', el);
     const word = $('.loader-word', el);
     const skip = new URLSearchParams(location.search).has('nointro'); // dev: ?nointro
-    const MIN_MS = skip ? 0 : reduced ? 700 : 4700;   // length of the choreographed intro
+    // Full ceremony on the first visit of a session; a brisk replay after that.
+    let seen = false;
+    try { seen = sessionStorage.getItem('jinjex-intro') === '1'; sessionStorage.setItem('jinjex-intro', '1'); } catch { /* storage blocked */ }
+    const T = seen ? 0.4 : 1;
+    el.style.setProperty('--t', T);
+    const MIN_MS = skip ? 0 : reduced ? 700 : 4700 * T;   // length of the choreographed intro
     const MAX_MS = 10000;                  // never hold visitors longer than this
     const start = performance.now();
     let loaded = 0, finished = false, onDone = () => {};
@@ -91,7 +96,7 @@
     [...BRAND].forEach((ch, i) => {
       const s = document.createElement('span');
       s.textContent = ch;
-      s.style.animationDelay = (reduced ? 0 : 2.95 + i * 0.13) + 's';
+      s.style.animationDelay = (reduced ? 0 : (2.95 + i * 0.13) * T) + 's';
       word.appendChild(s);
     });
 
@@ -134,7 +139,7 @@
     }
 
     // Let returning visitors tap through once the mark has appeared
-    el.addEventListener('click', () => { if (performance.now() - start > 2600) finish(); });
+    el.addEventListener('click', () => { if (performance.now() - start > 2600 * T) finish(); });
 
     return { done: fn => { onDone = fn; } };
   })();
@@ -146,8 +151,8 @@
 
   function productImg(p, cls = '') {
     const c = byCollection[p.c];
-    return `<img class="${cls}" src="${IMG + c.img}" alt="${esc(p.name)}" loading="lazy"
-      style="object-position:${p.pos};--z:${p.z}" />`;
+    return `<img class="${cls}" src="${IMG + c.img}" alt="${esc(p.name)}" loading="lazy" decoding="async"
+      width="500" height="1000" style="object-position:${p.pos};--z:${p.z}" />`;
   }
 
   function card(p) {
@@ -205,7 +210,7 @@
         ${COLLECTIONS.map((c, i) => `
           <article class="slide${i === 0 ? ' active first' : ''}" aria-roledescription="slide" aria-label="${i + 1} of ${COLLECTIONS.length}">
             <div class="slide-backdrop" style="background-image:url('${IMG + c.img}')"></div>
-            <img class="slide-img" src="${IMG + c.img}" alt="${esc(c.name)} campaign" style="object-position:${c.pos}" ${i ? 'loading="lazy"' : ''} />
+            <img class="slide-img" src="${IMG + c.img}" alt="${esc(c.name)} campaign" style="object-position:${c.pos}" width="500" height="1000" ${i ? 'loading="lazy" decoding="async"' : 'fetchpriority="high"'} />
             <div class="slide-content">
               <h2 class="slide-title">${esc(c.name)}</h2>
               <p class="slide-sub">${esc(c.tier)}</p>
@@ -321,12 +326,31 @@
           </div>
         </section>
         <section class="section">
-          <div class="section-head"><h2>The Collection</h2><span>${items.length} pieces</span></div>
-          <div class="grid">${items.map(card).join('')}</div>
+          <div class="section-head">
+            <h2>The Collection</h2>
+            <label class="sort">
+              <span>${items.length} pieces · Sort</span>
+              <select id="sort-select" aria-label="Sort by price">
+                <option value="asc">Price: low to high</option>
+                <option value="desc">Price: high to low</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid" id="collection-grid"></div>
         </section>
         ${tiersSection()}
         ${footer()}
       </div>`;
+
+    const sel = $('#sort-select', view), grid = $('#collection-grid', view);
+    sel.value = store.get('jinjex-sort', 'asc') === 'desc' ? 'desc' : 'asc';
+    const draw = () => {
+      const list = [...items].sort((a, b) => sel.value === 'desc' ? b.price - a.price : a.price - b.price);
+      grid.innerHTML = list.map(card).join('');
+      observeReveals();
+    };
+    sel.addEventListener('change', () => { store.set('jinjex-sort', sel.value); draw(); });
+    draw();
   }
 
   /* ---------- Product ---------- */
@@ -345,11 +369,16 @@
             <h1>${esc(p.name)}</h1>
             <div class="pdp-price">${money.format(p.price)}</div>
             <p class="pdp-desc">${esc(c.desc)}</p>
-            <div class="opt-label"><span>Size</span><span class="size-picked">Select</span></div>
-            <div class="sizes">${SIZES.map(s => `<button class="size" data-size="${s}">${s}</button>`).join('')}</div>
+            <div class="opt-label"><span>Size · <span class="size-picked">Select</span></span><button class="link-btn" data-open="sizes">Size guide</button></div>
+            <div class="sizes" role="radiogroup" aria-label="Size">${SIZES.map(s => `<button class="size" role="radio" aria-checked="false" data-size="${s}">${s}</button>`).join('')}</div>
+            <div class="opt-label"><span>Quantity</span></div>
+            <div class="qty qty-lg" aria-label="Quantity">
+              <button data-q="-1" aria-label="Decrease quantity">−</button><output aria-live="polite">1</output><button data-q="1" aria-label="Increase quantity">+</button>
+            </div>
             <div class="pdp-actions">
               <button class="btn btn-accent btn-block" style="--accent:${c.accent}" data-add="${p.id}">Add to Bag</button>
               <button class="btn btn-ghost btn-block" data-open="bag">View Bag</button>
+              <button class="link-btn share-btn" data-share>Share this piece</button>
             </div>
             <div class="details">
               <details open><summary>Details</summary><p>Heavyweight cotton, garment dyed. Embroidered ${esc(c.tier)} emblem. Relaxed, dropped-shoulder fit — take your usual size.</p></details>
@@ -365,17 +394,30 @@
         ${footer()}
       </div>`;
 
-    let size = null;
+    let size = null, qty = 1;
     $$('.size', view).forEach(b => b.addEventListener('click', () => {
-      $$('.size', view).forEach(x => x.classList.remove('selected'));
+      $$('.size', view).forEach(x => { x.classList.remove('selected'); x.setAttribute('aria-checked', 'false'); });
       b.classList.add('selected');
+      b.setAttribute('aria-checked', 'true');
       size = b.dataset.size;
       $('.size-picked', view).textContent = size;
     }));
+    const qOut = $('.qty-lg output', view);
+    $$('[data-q]', view).forEach(b => b.addEventListener('click', () => {
+      qty = Math.min(10, Math.max(1, qty + +b.dataset.q));
+      qOut.textContent = qty;
+    }));
     $('[data-add]', view).addEventListener('click', () => {
-      if (!size) { toast('Please select a size'); return; }
-      Bag.add(p.id, size);
-      toast('Added to your bag');
+      if (!size) { toast('Please select a size'); $('.sizes', view).classList.add('nudge'); setTimeout(() => $('.sizes', view)?.classList.remove('nudge'), 600); return; }
+      Bag.add(p.id, size, qty);
+      toast(qty > 1 ? `${qty} added to your bag` : 'Added to your bag');
+    });
+    $('[data-share]', view).addEventListener('click', async () => {
+      const data = { title: `${p.name} — ${BRAND}`, text: `${p.name} · ${c.tier}`, url: location.href };
+      try {
+        if (navigator.share) await navigator.share(data);
+        else { await navigator.clipboard.writeText(location.href); toast('Link copied'); }
+      } catch (err) { if (err && err.name !== 'AbortError') toast('Could not share'); }
     });
   }
 
@@ -413,22 +455,33 @@
   }
 
   /* ---------- Router ---------- */
-  let cleanup = null;
+  let cleanup = null, routed = false;
   function route() {
     if (cleanup) { cleanup(); cleanup = null; }
     closePanels();
     const raw = location.hash.replace(/^#/, '') || '/';
     const [path, anchor] = raw.split('#');
     const parts = path.split('/').filter(Boolean);
+    let title = `${BRAND} — Maison of Prestige`;
     if (!parts.length) cleanup = renderHome() || null;
-    else if (parts[0] === 'collection') renderCollection(parts[1]);
-    else if (parts[0] === 'product') renderProduct(parts[1]);
-    else if (parts[0] === 'house') renderHouse();
-    else renderNotFound();
+    else if (parts[0] === 'collection' && byCollection[parts[1]]) {
+      const c = byCollection[parts[1]];
+      title = `${c.name} — ${c.tier} | ${BRAND}`;
+      renderCollection(parts[1]);
+    } else if (parts[0] === 'product' && byProduct[parts[1]]) {
+      const p = byProduct[parts[1]];
+      title = `${p.name} — ${money.format(p.price)} | ${BRAND}`;
+      renderProduct(parts[1]);
+    } else if (parts[0] === 'house') { title = `The House | ${BRAND}`; renderHouse(); }
+    else { title = `Not Found | ${BRAND}`; renderNotFound(); }
+    document.title = title;
 
     const target = anchor && document.getElementById(anchor);
     if (target) setTimeout(() => target.scrollIntoView({ behavior: 'smooth' }), 300);
     else window.scrollTo(0, 0);
+    // Move focus to the new page for keyboard and screen-reader users (not on first load)
+    if (routed) view.focus({ preventScroll: true });
+    routed = true;
     observeReveals();
     onScroll();
   }
@@ -455,14 +508,22 @@
      PANELS
      ========================================================= */
   const DRAWERS = ['menu', 'bag'];
-  let lastFocus = null;
+  const BACKGROUND = [$('.site-header'), $('#view')];   // made inert while a dialog is open
+  let lastFocus = null, openEl = null;
+  const setInert = on => BACKGROUND.forEach(el => { on ? el.setAttribute('inert', '') : el.removeAttribute('inert'); });
+  const setExpanded = (name, on) => $$(`.site-header [data-open="${name}"]`).forEach(b => b.setAttribute('aria-expanded', on));
+
   function openPanel(name) {
-    closePanels(true);
     const p = $('#panel-' + name);
     if (!p) return;
-    lastFocus = document.activeElement;
+    const returnTo = openEl ? lastFocus : document.activeElement;
+    closePanels(true);
+    lastFocus = returnTo;
+    openEl = p;
     p.classList.add('open');
-    p.setAttribute('aria-hidden', 'false');
+    p.removeAttribute('inert');
+    setExpanded(name, true);
+    setInert(true);
     document.body.classList.add('panel-open');
     if (DRAWERS.includes(name)) document.body.classList.add('scrim-on');
     if (name === 'search') { renderSearch(''); setTimeout(() => $('#search-input').focus(), 80); }
@@ -470,10 +531,16 @@
     if (name === 'bag') Bag.render();
   }
   function closePanels(silent) {
-    $$('.panel.open, .overlay.open').forEach(p => { p.classList.remove('open'); p.setAttribute('aria-hidden', 'true'); });
+    $$('.panel.open, .overlay.open').forEach(p => {
+      p.classList.remove('open');
+      p.setAttribute('inert', '');
+      setExpanded(p.id.replace('panel-', ''), false);
+    });
+    openEl = null;
+    setInert(false);
     document.body.classList.remove('panel-open', 'scrim-on');
     if (!silent && lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
-    lastFocus = null;
+    if (!silent) lastFocus = null;
   }
 
   document.addEventListener('click', e => {
@@ -481,7 +548,17 @@
     if (open) { e.preventDefault(); openPanel(open.dataset.open); return; }
     if (e.target.closest('[data-close]')) closePanels();
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closePanels(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && openEl) { closePanels(); return; }
+    if (e.key !== 'Tab' || !openEl) return;
+    // Keep keyboard focus inside the open dialog
+    const f = $$('a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])', openEl)
+      .filter(el => el.offsetParent !== null || el === document.activeElement);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
   document.addEventListener('submit', e => {
     if (e.target.matches('[data-newsletter]')) {
       e.preventDefault();
@@ -538,9 +615,9 @@
       countEl.textContent = n;
       countEl.hidden = !n;
     }
-    function add(id, size) {
+    function add(id, size, n = 1) {
       const found = items.find(it => it.id === id && it.size === size);
-      found ? found.qty++ : items.push({ id, size, qty: 1 });
+      found ? (found.qty += n) : items.push({ id, size, qty: n });
       items.sort((a, b) => PRODUCTS.indexOf(byProduct[a.id]) - PRODUCTS.indexOf(byProduct[b.id]) || SIZES.indexOf(a.size) - SIZES.indexOf(b.size));
       save();
     }
@@ -582,4 +659,9 @@
   /* ---------- Boot ---------- */
   window.addEventListener('hashchange', route);
   route();
+
+  // Offline support + "Add to Home Screen" (served over https or localhost only)
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
 })();

@@ -5,14 +5,49 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#000000" />
   <title>JINJEX — Prestige Collections</title>
-  <meta name="description" content="JINJEX. Swagger, Moments and Albert — the Prestige collections." />
-  <link rel="icon" type="image/png" href="assets/img/logo.png" />
+  <meta name="description" content="JINJEX — Maison of Prestige. Three tiers, three seals: Swagger (Lily), Moments (Diamond) and Albert (Crown). Limited pieces. ARISE." />
+  <link rel="canonical" href="https://jinjex.vercel.app/" />
+
+  <!-- Link previews (WhatsApp, Instagram, X, iMessage…) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="JINJEX" />
+  <meta property="og:title" content="JINJEX — Maison of Prestige" />
+  <meta property="og:description" content="Swagger · Moments · Albert. Three tiers, three seals. ARISE." />
+  <meta property="og:url" content="https://jinjex.vercel.app/" />
+  <meta property="og:image" content="https://jinjex.vercel.app/assets/img/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="JINJEX monogram over the three Prestige campaigns" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="JINJEX — Maison of Prestige" />
+  <meta name="twitter:description" content="Swagger · Moments · Albert. Three tiers, three seals. ARISE." />
+  <meta name="twitter:image" content="https://jinjex.vercel.app/assets/img/og.jpg" />
+
+  <!-- Installable web app -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="JINJEX" />
+
+  <!-- First hero frame: fetch early so the curtain lifts onto a painted image -->
+  <link rel="preload" as="image" href="assets/img/swagger.jpg" fetchpriority="high" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Montserrat:wght@300;400;500&display=swap" rel="stylesheet" />
+  <!-- Fonts load without blocking the first paint, so the loader starts instantly -->
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Montserrat:wght@300;400;500&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Montserrat:wght@300;400;500&display=swap" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Montserrat:wght@300;400;500&display=swap" /></noscript>
   <link rel="stylesheet" href="css/style.css" />
+  <noscript>
+    <style>#loader { display: none !important; } body.is-loading { overflow: auto; } .site-header { opacity: 1 !important; }</style>
+  </noscript>
 </head>
 <body class="is-loading">
+  <a class="skip-link" href="#view">Skip to content</a>
+  <noscript><p class="noscript">JINJEX works best with JavaScript enabled.</p></noscript>
 
   <!-- ============ LUXURY LOADER ============ -->
   <div id="loader" aria-live="polite" aria-label="Loading">
@@ -37,20 +72,20 @@
   <header class="site-header">
     <div class="header-inner">
       <div class="header-left">
-        <button class="icon-btn" data-open="menu" aria-label="Open menu">
+        <button type="button" class="icon-btn" data-open="menu" aria-label="Open menu" aria-controls="panel-menu" aria-expanded="false">
           <svg viewBox="0 0 32 32"><path d="M2 8h28M2 16h28M2 24h28"/></svg>
         </button>
-        <button class="icon-btn" data-open="search" aria-label="Search">
+        <button type="button" class="icon-btn" data-open="search" aria-label="Search" aria-controls="panel-search" aria-expanded="false">
           <svg viewBox="0 0 32 32"><circle cx="14" cy="14" r="9"/><path d="M21 21l8 8"/></svg>
         </button>
       </div>
       <a href="#/" class="header-logo" aria-label="JINJEX home"><img src="assets/img/logo.png" alt="JINJEX" /></a>
       <div class="header-right">
-        <button class="icon-btn bag-btn" data-open="bag" aria-label="Shopping bag">
+        <button type="button" class="icon-btn bag-btn" data-open="bag" aria-label="Shopping bag" aria-controls="panel-bag" aria-expanded="false">
           <svg viewBox="0 0 32 32"><path d="M7 11h18l-1.5 17h-15z"/><path d="M11.5 11V8.5a4.5 4.5 0 0 1 9 0V11"/></svg>
           <span class="bag-count" hidden>0</span>
         </button>
-        <button class="icon-btn" data-open="account" aria-label="Account">
+        <button type="button" class="icon-btn" data-open="account" aria-label="Account" aria-controls="panel-account" aria-expanded="false">
           <svg viewBox="0 0 32 32"><circle cx="16" cy="10" r="6"/><path d="M4 29c1.5-6.5 6.5-10 12-10s10.5 3.5 12 10z"/></svg>
         </button>
       </div>
@@ -59,11 +94,11 @@
   </header>
 
   <!-- ============ ROUTED VIEW ============ -->
-  <main id="view"></main>
+  <main id="view" tabindex="-1"></main>
 
   <!-- ============ MENU DRAWER ============ -->
-  <aside class="panel panel-left" id="panel-menu" aria-hidden="true">
-    <button class="panel-close" data-close aria-label="Close menu">
+  <aside class="panel panel-left" id="panel-menu" role="dialog" aria-modal="true" aria-label="Menu" inert>
+    <button type="button" class="panel-close" data-close aria-label="Close menu">
       <svg viewBox="0 0 32 32"><path d="M6 6l20 20M26 6L6 26"/></svg>
     </button>
     <nav class="menu-nav">
@@ -80,32 +115,32 @@
   </aside>
 
   <!-- ============ SEARCH ============ -->
-  <section class="overlay" id="panel-search" aria-hidden="true">
-    <button class="panel-close" data-close aria-label="Close search">
+  <section class="overlay" id="panel-search" role="dialog" aria-modal="true" aria-label="Search" inert>
+    <button type="button" class="panel-close" data-close aria-label="Close search">
       <svg viewBox="0 0 32 32"><path d="M6 6l20 20M26 6L6 26"/></svg>
     </button>
     <div class="search-wrap">
-      <input type="search" id="search-input" placeholder="Search the House" autocomplete="off" />
+      <input type="search" id="search-input" placeholder="Search the House" autocomplete="off" aria-label="Search products" />
       <ul class="search-results"></ul>
     </div>
   </section>
 
   <!-- ============ BAG ============ -->
-  <aside class="panel panel-right" id="panel-bag" aria-hidden="true">
-    <button class="panel-close" data-close aria-label="Close bag">
+  <aside class="panel panel-right" id="panel-bag" role="dialog" aria-modal="true" aria-label="Your bag" inert>
+    <button type="button" class="panel-close" data-close aria-label="Close bag">
       <svg viewBox="0 0 32 32"><path d="M6 6l20 20M26 6L6 26"/></svg>
     </button>
     <h2 class="panel-title">Your Bag</h2>
     <ul class="bag-items"></ul>
     <div class="bag-foot">
       <div class="bag-total"><span>Subtotal</span><span class="bag-subtotal">—</span></div>
-      <button class="btn btn-light btn-block" id="checkout-btn">Proceed to Checkout</button>
+      <button type="button" class="btn btn-light btn-block" id="checkout-btn">Proceed to Checkout</button>
     </div>
   </aside>
 
   <!-- ============ ACCOUNT ============ -->
-  <section class="overlay" id="panel-account" aria-hidden="true">
-    <button class="panel-close" data-close aria-label="Close account">
+  <section class="overlay" id="panel-account" role="dialog" aria-modal="true" aria-label="Members' Circle" inert>
+    <button type="button" class="panel-close" data-close aria-label="Close account">
       <svg viewBox="0 0 32 32"><path d="M6 6l20 20M26 6L6 26"/></svg>
     </button>
     <form class="account-form" id="account-form">
@@ -118,9 +153,35 @@
     </form>
   </section>
 
+  <!-- ============ SIZE GUIDE ============ -->
+  <section class="overlay" id="panel-sizes" role="dialog" aria-modal="true" aria-label="Size guide" inert>
+    <button type="button" class="panel-close" data-close aria-label="Close size guide">
+      <svg viewBox="0 0 32 32"><path d="M6 6l20 20M26 6L6 26"/></svg>
+    </button>
+    <div class="size-guide">
+      <h2>Size Guide</h2>
+      <p>Relaxed, dropped-shoulder fit. Measurements are of the garment, laid flat, in centimetres.</p>
+      <table>
+        <thead><tr><th>Size</th><th>Chest</th><th>Length</th><th>Sleeve</th></tr></thead>
+        <tbody>
+          <tr><td>XS</td><td>56</td><td>68</td><td>60</td></tr>
+          <tr><td>S</td><td>59</td><td>70</td><td>61</td></tr>
+          <tr><td>M</td><td>62</td><td>72</td><td>62</td></tr>
+          <tr><td>L</td><td>65</td><td>74</td><td>63</td></tr>
+          <tr><td>XL</td><td>68</td><td>76</td><td>64</td></tr>
+        </tbody>
+      </table>
+      <p class="size-note">Between sizes? Take your usual size for the intended drape, or size down for a closer fit.</p>
+    </div>
+  </section>
+
   <div class="scrim" data-close></div>
   <div class="toast" role="status"></div>
 
   <script src="js/app.js"></script>
+  <script>
+    // Failsafe: if the app script failed, never leave visitors behind the curtain.
+    setTimeout(function () { var b = document.body; if (b.classList.contains('is-loading')) { b.classList.remove('is-loading'); b.classList.add('loaded'); } }, 12500);
+  </script>
 </body>
 </html>
