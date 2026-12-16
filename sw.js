@@ -2,7 +2,7 @@
    Pages, scripts and styles: network first (always fresh when online), cache as fallback.
    Images and fonts: served from cache, refreshed in the background.
    Bump VERSION when you want every visitor's cache cleared. */
-const VERSION = 'jinjex-v1';
+const VERSION = 'jinjex-v2';
 const SHELL = [
   './',
   'index.html',
@@ -15,7 +15,18 @@ const SHELL = [
   'assets/img/crown.png',
   'assets/img/swagger.jpg',
   'assets/img/moments.jpg',
-  'assets/img/albert.jpg'
+  'assets/img/albert.jpg',
+  'assets/shop/coat.jpg',
+  'assets/shop/hl-clip.jpg',
+  'assets/shop/hl-leather.jpg',
+  'assets/shop/hl-pocket.jpg',
+  'assets/shop/hl-zleather.jpg',
+  'assets/shop/love-card.jpg',
+  'assets/shop/swagger-wide.jpg',
+  'assets/shop/tee.jpg',
+  'assets/shop/trouser.jpg',
+  'assets/shop/zigan-card.jpg',
+  'assets/shop/zigan.jpg'
 ];
 
 self.addEventListener('install', event => {

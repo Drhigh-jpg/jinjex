@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#000000" />
   <title>JINJEX — Prestige Collections</title>
-  <meta name="description" content="JINJEX — Maison of Prestige. Three tiers, three seals: Swagger (Lily), Moments (Diamond) and Albert (Crown). Limited pieces. ARISE." />
+  <meta name="description" content="JINJEX — Maison of Prestige. Where luxury meets confidence. Exclusive, high-end fashion for the fearless and refined." />
   <link rel="canonical" href="https://jinjex.vercel.app/" />
 
   <!-- Link previews (WhatsApp, Instagram, X, iMessage…) -->
@@ -37,9 +37,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <!-- Fonts load without blocking the first paint, so the loader starts instantly -->
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Montserrat:wght@300;400;500&display=swap" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Montserrat:wght@300;400;500&display=swap" media="print" onload="this.media='all'" />
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Montserrat:wght@300;400;500&display=swap" /></noscript>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Montserrat:wght@300;400;500;700&family=Noto+Sans:wght@400&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Montserrat:wght@300;400;500;700&family=Noto+Sans:wght@400&display=swap" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=Montserrat:wght@300;400;500;700&family=Noto+Sans:wght@400&display=swap" /></noscript>
   <link rel="stylesheet" href="css/style.css" />
   <noscript>
     <style>#loader { display: none !important; } body.is-loading { overflow: auto; } .site-header { opacity: 1 !important; }</style>
@@ -75,19 +75,20 @@
         <button type="button" class="icon-btn" data-open="menu" aria-label="Open menu" aria-controls="panel-menu" aria-expanded="false">
           <svg viewBox="0 0 32 32"><path d="M2 8h28M2 16h28M2 24h28"/></svg>
         </button>
-        <button type="button" class="icon-btn" data-open="search" aria-label="Search" aria-controls="panel-search" aria-expanded="false">
+        <button type="button" class="icon-btn" data-home-only data-open="search" aria-label="Search" aria-controls="panel-search" aria-expanded="false">
           <svg viewBox="0 0 32 32"><circle cx="14" cy="14" r="9"/><path d="M21 21l8 8"/></svg>
         </button>
       </div>
       <a href="#/" class="header-logo" aria-label="JINJEX home"><img src="assets/img/logo.png" alt="JINJEX" /></a>
+      <p class="header-title"></p>
       <div class="header-right">
         <button type="button" class="icon-btn bag-btn" data-open="bag" aria-label="Shopping bag" aria-controls="panel-bag" aria-expanded="false">
-          <svg viewBox="0 0 32 32"><path d="M7 11h18l-1.5 17h-15z"/><path d="M11.5 11V8.5a4.5 4.5 0 0 1 9 0V11"/></svg>
+          <svg viewBox="0 0 32 32"><rect x="5" y="11" width="22" height="18" rx="3"/><path d="M11 14V8.5a5 5 0 0 1 10 0V14"/></svg>
           <span class="bag-count" hidden>0</span>
         </button>
-        <button type="button" class="icon-btn" data-open="account" aria-label="Account" aria-controls="panel-account" aria-expanded="false">
+        <a class="icon-btn" data-home-only href="#/account" aria-label="My Account">
           <svg viewBox="0 0 32 32"><circle cx="16" cy="10" r="6"/><path d="M4 29c1.5-6.5 6.5-10 12-10s10.5 3.5 12 10z"/></svg>
-        </button>
+        </a>
       </div>
     </div>
     <div class="header-rule"></div>
@@ -98,20 +99,13 @@
 
   <!-- ============ MENU DRAWER ============ -->
   <aside class="panel panel-left" id="panel-menu" role="dialog" aria-modal="true" aria-label="Menu" inert>
-    <button type="button" class="panel-close" data-close aria-label="Close menu">
-      <svg viewBox="0 0 32 32"><path d="M6 6l20 20M26 6L6 26"/></svg>
-    </button>
-    <nav class="menu-nav">
-      <p class="menu-label">Collections</p>
-      <ul class="menu-collections"></ul>
-      <p class="menu-label">The House</p>
-      <ul class="menu-links">
-        <li><a href="#/" data-close>Home</a></li>
-        <li><a href="#/house" data-close>Our Story</a></li>
-        <li><a href="#/house#contact" data-close>Client Services</a></li>
-      </ul>
-    </nav>
-    <p class="menu-foot">ARISE</p>
+    <div class="panel-head">
+      <button type="button" class="icon-btn panel-close burger" data-close aria-label="Close menu">
+        <svg viewBox="0 0 32 32"><path d="M1 8h30M1 16h30M1 24h30"/></svg>
+      </button>
+      <h2>Menu</h2>
+    </div>
+    <nav><ul class="menu-list"></ul></nav>
   </aside>
 
   <!-- ============ SEARCH ============ -->
@@ -125,54 +119,27 @@
     </div>
   </section>
 
-  <!-- ============ BAG ============ -->
-  <aside class="panel panel-right" id="panel-bag" role="dialog" aria-modal="true" aria-label="Your bag" inert>
-    <button type="button" class="panel-close" data-close aria-label="Close bag">
-      <svg viewBox="0 0 32 32"><path d="M6 6l20 20M26 6L6 26"/></svg>
-    </button>
-    <h2 class="panel-title">Your Bag</h2>
+  <!-- ============ PRESTIGE CART ============ -->
+  <aside class="panel panel-right" id="panel-bag" role="dialog" aria-modal="true" aria-label="Prestige Cart" inert>
+    <div class="panel-head">
+      <h2>Prestige Cart</h2>
+      <button type="button" class="icon-btn panel-close" data-close aria-label="Close cart"><svg viewBox="0 0 32 32"><rect x="5" y="11" width="22" height="18" rx="3"/><path d="M11 14V8.5a5 5 0 0 1 10 0V14"/></svg></button>
+    </div>
     <ul class="bag-items"></ul>
     <div class="bag-foot">
-      <div class="bag-total"><span>Subtotal</span><span class="bag-subtotal">—</span></div>
-      <button type="button" class="btn btn-light btn-block" id="checkout-btn">Proceed to Checkout</button>
+      <p class="bag-total"><span>Subtotal</span><span class="bag-subtotal"></span></p>
+      <button type="button" class="pill pill-white" id="checkout-btn">Checkout</button>
+      <a class="pill pill-line-white" href="#/shop" data-close>Explore More</a>
     </div>
   </aside>
 
-  <!-- ============ ACCOUNT ============ -->
-  <section class="overlay" id="panel-account" role="dialog" aria-modal="true" aria-label="Members' Circle" inert>
-    <button type="button" class="panel-close" data-close aria-label="Close account">
-      <svg viewBox="0 0 32 32"><path d="M6 6l20 20M26 6L6 26"/></svg>
-    </button>
-    <form class="account-form" id="account-form">
-      <img src="assets/img/crown.png" alt="" class="account-crown" />
-      <h2>Members' Circle</h2>
-      <p>Sign in for early access to every Prestige drop.</p>
-      <label><span>Email</span><input type="email" required autocomplete="email" /></label>
-      <label><span>Password</span><input type="password" required autocomplete="current-password" /></label>
-      <button class="btn btn-light btn-block" type="submit">Enter</button>
-    </form>
-  </section>
-
-  <!-- ============ SIZE GUIDE ============ -->
-  <section class="overlay" id="panel-sizes" role="dialog" aria-modal="true" aria-label="Size guide" inert>
-    <button type="button" class="panel-close" data-close aria-label="Close size guide">
-      <svg viewBox="0 0 32 32"><path d="M6 6l20 20M26 6L6 26"/></svg>
-    </button>
-    <div class="size-guide">
-      <h2>Size Guide</h2>
-      <p>Relaxed, dropped-shoulder fit. Measurements are of the garment, laid flat, in centimetres.</p>
-      <table>
-        <thead><tr><th>Size</th><th>Chest</th><th>Length</th><th>Sleeve</th></tr></thead>
-        <tbody>
-          <tr><td>XS</td><td>56</td><td>68</td><td>60</td></tr>
-          <tr><td>S</td><td>59</td><td>70</td><td>61</td></tr>
-          <tr><td>M</td><td>62</td><td>72</td><td>62</td></tr>
-          <tr><td>L</td><td>65</td><td>74</td><td>63</td></tr>
-          <tr><td>XL</td><td>68</td><td>76</td><td>64</td></tr>
-        </tbody>
-      </table>
-      <p class="size-note">Between sizes? Take your usual size for the intended drape, or size down for a closer fit.</p>
+  <!-- ============ SIZES ============ -->
+  <section class="sheet" id="panel-sizes" role="dialog" aria-modal="true" aria-label="Choose your size" inert>
+    <div class="sheet-head">
+      <h2>Sizes</h2>
+      <button type="button" class="icon-btn panel-close" data-close aria-label="Close sizes"><svg viewBox="0 0 32 32"><path d="M6 6l20 20M26 6L6 26"/></svg></button>
     </div>
+    <div class="size-options"></div>
   </section>
 
   <div class="scrim" data-close></div>
