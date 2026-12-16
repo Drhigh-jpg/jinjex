@@ -2,13 +2,14 @@
    Pages, scripts and styles: network first (always fresh when online), cache as fallback.
    Images and fonts: served from cache, refreshed in the background.
    Bump VERSION when you want every visitor's cache cleared. */
-const VERSION = 'jinjex-v2';
+const VERSION = 'jinjex-v4';
 const SHELL = [
   './',
   'index.html',
   'css/style.css',
   'js/app.js',
   'manifest.webmanifest',
+  'assets/icons/icon-192.png',
   'assets/img/logo.png',
   'assets/img/lily.png',
   'assets/img/diamond.png',

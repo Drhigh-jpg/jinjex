@@ -639,7 +639,8 @@
           <h1 class="h-lg center">My Account</h1>
           <p class="soft center">Member sign-in isn't open yet. Everything below is saved on this device.</p>
           <ul class="rows">${rows.map(([t, h, n]) => `<li><a href="${h}"><span>${t}</span><span>${n}</span></a></li>`).join('')}
-            <li><button type="button" data-open="bag"><span>Prestige Cart</span><span>${Bag.count()}</span></button></li></ul>
+            <li><button type="button" data-open="bag"><span>Prestige Cart</span><span>${Bag.count()}</span></button></li>
+            <li class="get-app"><button type="button" data-install><span>Get the App</span><span aria-hidden="true">+</span></button></li></ul>
         </section>
         ${recentlyViewed()}
         ${footer()}
@@ -683,6 +684,7 @@
 
     document.body.dataset.page = page || 'home';
     document.body.dataset.bar = page ? bar : 'home';
+    $('meta[name=theme-color]').content = { grey: '#4a4a4a', dark: '#1f1f1f', light: '#8c8c8c' }[page && bar] || '#000000';   // phone status bar
     $('.header-title').textContent = title;
     document.title = page ? `${page === 'product' && p ? p.name : title} | ${BRAND}` : `${BRAND} — Maison of Prestige`;
     $('.menu-list').innerHTML = MENU.map(([t, h]) => `<li><a href="${h}" data-close ${t === menu ? 'aria-current="page"' : ''}>${t}</a></li>`).join('');
@@ -711,6 +713,7 @@
     if (name === 'search') renderSearch($('#search-input').value = '');
     if (name === 'bag') Bag.render();
     if (name === 'sizes') renderSizes();
+    if (name === 'install') renderInstall();
     p.classList.add('open');
     p.removeAttribute('inert');
     setExpanded(name, true);
@@ -756,7 +759,8 @@
       el.outerHTML = preButton(p, el.classList.contains('pill-accent') ? 'pill-accent' : 'pill-black');
       $(`[data-pre="${p.id}"]`, view).focus();
       toast(on ? `${p.name} saved to Pre Orders on this device` : `${p.name} pre-order cancelled`);
-    } else if ((el = t('[data-soon]'))) { e.preventDefault(); toast(el.dataset.soon); }
+    } else if (t('[data-install]')) install();
+    else if ((el = t('[data-soon]'))) { e.preventDefault(); toast(el.dataset.soon); }
     else if ((el = t('[data-open]'))) { e.preventDefault(); openPanel(el.dataset.open); }
     else if (t('[data-close]')) closePanels();
   });
@@ -773,6 +777,35 @@
     e.preventDefault();
     toast("Email sign-up isn't open yet");   // nothing is stored until a mailing list is connected
   });
+
+  /* ---------- Add to Home Screen ---------- */
+  const standalone = matchMedia('(display-mode: standalone)');
+  const markInstalled = on => document.body.classList.toggle('is-app', on);   // hides the install buttons
+  markInstalled(standalone.matches || navigator.standalone === true);
+  let installPrompt = null;   // Android and desktop Chrome/Edge hand us their own install dialog
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
+  window.addEventListener('appinstalled', () => { installPrompt = null; markInstalled(true); closePanels(); toast('JINJEX is on your device'); });
+
+  async function install() {
+    if (!installPrompt) { openPanel('install'); return; }
+    const ask = installPrompt;
+    installPrompt = null;   // each one can be used only once
+    closePanels();
+    try { await ask.prompt(); } catch { openPanel('install'); }
+  }
+  function renderInstall() {
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const inApp = /Instagram|FBAN|FBAV|TikTok|musical_ly/i.test(ua);   // these browsers cannot install apps
+    const share = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>';
+    const steps = [
+      ...(inApp ? [`Open this page in ${ios ? 'Safari' : 'Chrome'}, using the menu in the corner`] : []),
+      ...(ios ? [`Tap the Share button ${share} (it may be inside the ••• menu)`, 'Choose <b>Add to Home Screen</b>', 'Tap <b>Add</b>']
+        : /Android/.test(ua) ? ['Open the browser menu <b>⋮</b>', 'Choose <b>Add to Home screen</b> or <b>Install app</b>', 'Confirm, and JINJEX appears with your apps']
+        : ['On your phone, open <b>' + location.host + '</b>', 'On a computer, use the install icon in the address bar of Chrome or Edge'])
+    ];
+    $('.install-steps').innerHTML = steps.map(s => `<li><span>${s}</span></li>`).join('');
+  }
 
   /* ---------- Search ---------- */
   function renderSearch(q) {
