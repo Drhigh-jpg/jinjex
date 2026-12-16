@@ -729,6 +729,8 @@ body.scrim-on .scrim { opacity: 1; visibility: visible; transition: opacity .4s 
 .bag-foot { display: grid; gap: 10px; padding: 0 26px calc(32px + env(safe-area-inset-bottom)); }
 .bag-total { display: flex; justify-content: space-between; margin: 0 0 6px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .25); }
 .bag-total[hidden] { display: none; }
+.bag-note { margin: 0; color: var(--muted); font-size: .78rem; text-align: center; }
+.bag-note button { padding: 6px 2px; color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 
 .sheet { position: fixed; left: 50%; bottom: 0; z-index: 90; width: min(32.5rem, 100%); padding: 10px 24px calc(32px + env(safe-area-inset-bottom)); max-height: 100%; overflow-y: auto; border-radius: 28px 28px 0 0; background: #fff; color: #111; font-weight: 400; transform: translate(-50%, 100%); visibility: hidden; transition: transform .4s var(--ease-out), visibility 0s linear .4s; }
 .sheet.open { transform: translate(-50%, 0); visibility: visible; transition: transform .4s var(--ease-out); }

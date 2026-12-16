@@ -6,10 +6,11 @@
 
   /* ---------- Brand settings (edit here) ---------- */
   const BRAND = 'JINJEX';
-  const CONTACT_EMAIL = '';                                   // e.g. 'hello@yourdomain.com'
+  const WHATSAPP = '2348062113013';                           // receives orders: country code first, digits only
   const SOCIAL = { instagram: '', facebook: '', tiktok: '' }; // full profile links
   const TAGLINE = 'Where luxury meets confidence. Exclusive, high-end fashion for the fearless and refined.';
   const IMG = 'assets/img/', SHOP = 'assets/shop/';
+  const whatsapp = text => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
   const naira = n => '₦' + n.toLocaleString('en-NG');
 
   const COLORS = [
@@ -245,7 +246,7 @@
       <${tag} class="h-lg">JinJex Services</${tag}>
       <p class="soft">JinJex offers Complementary accessories on the essential collection apparel.</p>
       <img class="services-img" src="${SHOP}tee.jpg" alt="Model in a white JinJex T-shirt" loading="lazy" />
-      <p><a class="contact" href="${CONTACT_EMAIL ? 'mailto:' + CONTACT_EMAIL : '#'}" ${CONTACT_EMAIL ? '' : 'data-soon="Contact details are coming soon"'}>Contact Us</a></p>
+      <p><a class="contact" href="${whatsapp('Hello JINJEX, ')}" target="_blank" rel="noopener">Contact Us</a></p>
       <p class="social">${Object.keys(ICONS).map(k => `<a href="${SOCIAL[k] || '#'}" aria-label="${k[0].toUpperCase() + k.slice(1)}" ${SOCIAL[k] ? 'target="_blank" rel="noopener"' : 'data-soon="Our social pages are coming soon"'}>${ICONS[k]}</a>`).join('')}</p>
     </section>`;
 
@@ -758,7 +759,10 @@
       Pre.set(p.id, on);
       el.outerHTML = preButton(p, el.classList.contains('pill-accent') ? 'pill-accent' : 'pill-black');
       $(`[data-pre="${p.id}"]`, view).focus();
-      toast(on ? `${p.name} saved to Pre Orders on this device` : `${p.name} pre-order cancelled`);
+      window.open(whatsapp(on
+        ? `Hello JINJEX, I would like to pre-order:\n\n*${p.name}* (limited to ${p.limit})\n\nMy name: \nSize: \nDelivery address: `
+        : `Hello JINJEX, please cancel my pre-order of *${p.name}*.\n\nMy name: `), '_blank', 'noopener');
+      toast(`Press send in WhatsApp to ${on ? 'place' : 'cancel'} your pre-order`);
     } else if (t('[data-install]')) install();
     else if ((el = t('[data-soon]'))) { e.preventDefault(); toast(el.dataset.soon); }
     else if ((el = t('[data-open]'))) { e.preventDefault(); openPanel(el.dataset.open); }
@@ -828,6 +832,8 @@
     const room = id => items.filter(it => it.id === id).reduce((a, b) => a + b.qty, 0) < max(id);
     const full = id => toast(`You can add up to ${max(id)} of this piece`);
 
+    const total = () => items.reduce((a, it) => a + byProduct[it.id].price * it.qty, 0);
+
     function badge() { countEl.textContent = count(); countEl.hidden = !count(); }
     function save() { store.set(KEY, items); badge(); render(); }
     function add(id, size, col) {
@@ -853,8 +859,10 @@
             <p class="bag-line qty"><span><button type="button" data-step="-1" data-k="${k}" aria-label="One less">−</button>${it.qty}<button type="button" data-step="1" data-k="${k}" aria-label="One more">+</button></span><button type="button" data-rm="${k}">Remove</button></p>
           </div></li>`;
       }).join('') : '<li class="bag-empty">Your cart is empty.</li>';
-      $('.bag-subtotal').textContent = naira(items.reduce((a, it) => a + byProduct[it.id].price * it.qty, 0));
-      $('.bag-total').hidden = $('#checkout-btn').hidden = !items.length;
+      $('.bag-subtotal').textContent = naira(total());
+      $('.bag-total').hidden = $('#checkout-btn').hidden = $('.bag-note').hidden = !items.length;
+      $('.bag-sent').hidden = true;
+      $('#checkout-btn').href = whatsapp(orderText());
     }
     list.addEventListener('click', e => {
       const b = e.target.closest('[data-step], [data-rm]');
@@ -866,7 +874,16 @@
       save();
       ((step && $(`[data-step="${step}"][data-k="${k}"]`, list)) || $('#panel-bag .panel-close')).focus();
     });
-    $('#checkout-btn').addEventListener('click', () => toast("Checkout isn't open yet"));
+    // The order is written out for the customer; it reaches us once they press send in WhatsApp.
+    function orderText() {
+      const lines = items.map((it, k) => {
+        const p = byProduct[it.id], c = COLORS.find(x => x.id === it.color) || COLORS[0];
+        return `${k + 1}. *${p.name}*\n   ${c.name}, size ${it.size}, quantity ${it.qty}\n   ${naira(p.price * it.qty)}`;
+      });
+      return `Hello JINJEX, I would like to order:\n\n${lines.join('\n\n')}\n\n*Subtotal: ${naira(total())}*\n\nMy name: \nDelivery address: `;
+    }
+    $('#checkout-btn').addEventListener('click', () => { $('.bag-sent').hidden = false; });
+    $('#clear-bag').addEventListener('click', () => { items.length = 0; save(); $('#panel-bag .panel-close').focus(); });
     badge();
     return { add, render, count };
   })();
