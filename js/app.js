@@ -80,7 +80,7 @@
   ];
   const byPreorder = Object.fromEntries(PREORDERS.map(p => [p.id, p]));
 
-  const MENU = [['New', '#/new'], ['Pre Orders', '#/preorders'], ['Shop', '#/shop'], ['Wishlist', '#/wishlist'], ['Service', '#/service'], ['About', '#/about'], ['My Account', '#/account']];
+  const MENU = [['Home', '#/'], ['New', '#/new'], ['Pre Orders', '#/preorders'], ['Shop', '#/shop'], ['Wishlist', '#/wishlist'], ['Service', '#/service'], ['About', '#/about'], ['My Account', '#/account']];
 
   /* ---------- Helpers ---------- */
   const $ = (s, r = document) => r.querySelector(s);
@@ -89,7 +89,8 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const store = {
     get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } }
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
+    drop(k) { try { localStorage.removeItem(k); } catch { /* private mode */ } }
   };
   let toastTimer;
   function toast(msg) {
@@ -206,12 +207,12 @@
   const heart = p =>
     `<button type="button" class="heart" data-wish="${p.id}" aria-pressed="${Wish.has(p.id)}" aria-label="Wishlist: ${esc(p.name)}">${HEART}</button>`;
 
-  const card = p => `
+  const card = (p, price) => `
     <article class="card">
-      <a href="#/product/${p.id}"><span class="card-media">${photo(p.images[0], '')}</span><span class="card-name">${esc(p.name)}</span></a>
+      <a href="#/product/${p.id}"><span class="card-media">${photo(p.images[0], '')}</span><span class="card-name">${esc(p.name)}${price ? `<small>${naira(p.price)}</small>` : ''}</span></a>
       ${heart(p)}
     </article>`;
-  const grid = list => `<div class="grid">${list.map(card).join('')}</div>`;
+  const grid = list => `<div class="grid">${list.map(p => card(p)).join('')}</div>`;
 
   const swatches = cls => `
     <div class="swatches ${cls}" role="group" aria-label="Colour">
@@ -417,9 +418,32 @@
       </div>`;
   }
 
+  const filter = { c: '', sort: '' };   // kept while the visitor browses
   function renderShop() {
     const [first, ...rest] = COLLECTIONS;
-    view.innerHTML = `<div class="paper page"><h1 class="sr-only">Shop</h1>${selection(first)}${banner}${rest.map(selection).join('')}${footer()}</div>`;
+    view.innerHTML = `<div class="paper page"><h1 class="sr-only">Shop</h1>
+      <div class="filters">
+        <div class="filter-chips" role="group" aria-label="Collection">
+          ${[['', 'All'], ...COLLECTIONS.map(c => [c.id, c.name])].map(([id, n]) => `<button type="button" class="chip" data-filter="${id}" aria-pressed="${filter.c === id}">${esc(n)}</button>`).join('')}
+        </div>
+        <div class="filter-tools">
+          <button type="button" class="chip" data-open="search">Search</button>
+          <select class="chip" aria-label="Sort by"><option value="">Sort: Collection order</option><option value="up">Price: low to high</option><option value="down">Price: high to low</option></select>
+        </div>
+      </div>
+      <div class="shop-list"></div>${footer()}</div>`;
+    const list = $('.shop-list', view), sort = $('select', view);
+    sort.value = filter.sort;
+    const draw = () => {
+      $$('[data-filter]', view).forEach(b => b.setAttribute('aria-pressed', b.dataset.filter === filter.c));
+      if (!filter.c && !filter.sort) { list.innerHTML = selection(first) + banner + rest.map(selection).join(''); return; }
+      const items = PRODUCTS.filter(p => !filter.c || p.c === filter.c);
+      if (filter.sort) items.sort((a, b) => (a.price - b.price) * (filter.sort === 'up' ? 1 : -1));
+      list.innerHTML = `<section class="block"><p class="soft center" role="status">${items.length} pieces</p><div class="grid">${items.map(p => card(p, true)).join('')}</div></section>`;
+    };
+    $('.filter-chips', view).addEventListener('click', e => { const b = e.target.closest('[data-filter]'); if (b) { filter.c = b.dataset.filter; draw(); } });
+    sort.addEventListener('change', () => { filter.sort = sort.value; draw(); });
+    draw();
   }
 
   function renderWishlist() {
@@ -549,7 +573,8 @@
   const timer = p => `<span class="timer"><span class="sr-only">Time left: </span><span data-timer="${p.id}">${timeLeft(p)}</span></span>`;
   function preButton(p, cls) {
     const on = Pre.has(p.id), closed = timeLeft(p) === 'Closed';
-    return `<button type="button" class="pill ${cls}" data-pre="${p.id}" style="--bg:${p.accent}" ${closed && !on ? 'disabled' : ''}>${on ? 'Cancel Pre Order' : closed ? 'Pre-order Closed' : 'Prestige Pre-order'}</button>`;
+    if (!on && !closed) return `<a class="pill ${cls}" href="#/checkout/${p.id}" style="--bg:${p.accent}">Prestige Pre-order</a>`;
+    return `<button type="button" class="pill ${cls}" data-pre="${p.id}" style="--bg:${p.accent}" ${closed && !on ? 'disabled' : ''}>${on ? 'Cancel Pre Order' : 'Pre-order Closed'}</button>`;
   }
   function startTimers() {
     const t = setInterval(() => $$('[data-timer]', view).forEach(el => { el.textContent = timeLeft(byPreorder[el.dataset.timer]); }), 15000);
@@ -613,6 +638,124 @@
     return startTimers();
   }
 
+  /* ---------- Checkout and orders ----------
+     The customer fills in their details, the order is written into a WhatsApp message, and a
+     copy is kept on their device. It reaches us only when they press send in WhatsApp. */
+  let orders = store.get('jinjex-orders', []);
+  let customer = store.get('jinjex-customer', {});   // saved on the device only if they ask us to
+
+  const orderLine = it => {
+    const p = byProduct[it.id] || byPreorder[it.id] || { name: it.id };
+    const c = COLORS.find(x => x.id === it.color);
+    return { name: p.name, detail: [c && c.name, `size ${it.size}`, `quantity ${it.qty}`].filter(Boolean).join(', '), price: it.price ? naira(it.price * it.qty) : '' };
+  };
+  function orderText(o) {
+    const lines = o.items.map((it, k) => {
+      const l = orderLine(it);
+      return `${k + 1}. *${l.name}*\n   ${l.detail}${l.price ? '\n   ' + l.price : ''}`;
+    });
+    return [
+      `Hello JINJEX, I would like to ${o.pre ? 'pre-order' : 'order'}:`,
+      `Order ${o.no}`,
+      lines.join('\n\n'),
+      o.total ? `*Subtotal: ${naira(o.total)}*` : '',
+      `Name: ${customer.name || ''}\nPhone: ${customer.phone || ''}\nDelivery address: ${[customer.address, customer.state].filter(Boolean).join(', ')}`,
+      o.note ? `Note: ${o.note}` : ''
+    ].filter(Boolean).join('\n\n');
+  }
+  const orderCard = o => `
+    <article class="order">
+      <p class="order-top"><b>${esc(o.no)}</b><span>${new Date(o.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span></p>
+      <ul>${o.items.map(it => { const l = orderLine(it); return `<li><span>${esc(l.name)}<small>${esc(l.detail)}</small></span><span>${l.price}</span></li>`; }).join('')}</ul>
+      ${o.total ? `<p class="order-total"><span>Subtotal</span><b>${naira(o.total)}</b></p>` : '<p class="order-total"><span>Pre-order</span></p>'}
+      <a class="pill pill-black" href="${esc(whatsapp(orderText(o)))}" target="_blank" rel="noopener">Open in WhatsApp</a>
+      ${o.pre ? '' : `<button type="button" class="pill pill-line" data-again="${esc(o.no)}">Order Again</button>`}
+    </article>`;
+
+  function newOrderNo() {
+    const d = new Date(), pad = n => String(n).padStart(2, '0');
+    const tail = Array.from(crypto.getRandomValues(new Uint8Array(4)), n => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('');
+    return `JX-${String(d.getFullYear()).slice(2)}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${tail}`;
+  }
+
+  function summary() {
+    const el = $('.summary', view);
+    if (!el) return;
+    if (!Bag.count()) { renderCheckout(); return; }
+    el.innerHTML = `${Bag.items().map(it => { const l = orderLine({ ...it, price: byProduct[it.id].price }); return `<li><span>${esc(l.name)}<small>${esc(l.detail)}</small></span><span>${l.price}</span></li>`; }).join('')}
+      <li class="sum-total"><span>Subtotal<small>Delivery is agreed in the chat</small></span><b>${naira(Bag.total())}</b></li>`;
+  }
+
+  function renderCheckout(pre) {
+    if (!pre && !Bag.count()) {
+      view.innerHTML = `<div class="paper page"><section class="block narrow center"><h1 class="h-lg">Your cart is empty</h1>
+        <p class="soft">Add a piece and come back to check out.</p><a class="pill pill-line more" href="#/shop">Go to the Shop</a></section>${footer()}</div>`;
+      return;
+    }
+    if (pre && timeLeft(pre) === 'Closed') { location.replace(`#/preorder/${pre.id}`); return; }
+    const field = (name, label, attrs) => `<label>${label}<input name="${name}" required value="${esc(customer[name] || '')}" ${attrs} /></label>`;
+    view.innerHTML = `
+      <div class="paper page">
+        <form class="block narrow checkout">
+          <h1 class="h-lg center">${pre ? `Pre-order ${esc(pre.name)}` : 'Checkout'}</h1>
+          ${pre ? `<p class="pre-row"><span>Limited to ${pre.limit}</span>${timer(pre)}</p>
+            <fieldset><legend>Size</legend>${SIZES.map(s => `<label><input type="radio" name="size" value="${s}" required /><span>${s}</span></label>`).join('')}</fieldset>`
+            : '<ul class="summary"></ul>'}
+          ${field('name', 'Full name', 'autocomplete="name" maxlength="80"')}
+          ${field('phone', 'Phone number', 'type="tel" inputmode="tel" autocomplete="tel" maxlength="20" pattern="[+]?[0-9 \\-]{7,20}" title="Numbers only, for example 0800 000 0000"')}
+          ${field('address', 'Delivery address', 'autocomplete="street-address" maxlength="200"')}
+          ${field('state', 'City and state', 'autocomplete="address-level2" maxlength="80"')}
+          <label>Note (optional)<textarea name="note" rows="2" maxlength="300"></textarea></label>
+          <label class="check"><input type="checkbox" name="remember" ${store.get('jinjex-customer', null) ? 'checked' : ''} /><span>Remember my details on this device</span></label>
+          <button type="submit" class="pill pill-black">Send Order on WhatsApp</button>
+          <p class="soft center small">WhatsApp opens with your order written out. Press send there to place it.</p>
+        </form>
+        ${footer()}
+      </div>`;
+    if (!pre) summary();
+    $('.checkout', view).addEventListener('submit', e => {
+      e.preventDefault();
+      const f = e.target.elements;
+      customer = Object.fromEntries(['name', 'phone', 'address', 'state'].map(k => [k, f[k].value.trim()]));
+      if (Object.values(customer).some(v => !v)) { toast('Please fill in every detail'); return; }
+      if (f.remember.checked) store.set('jinjex-customer', customer); else store.drop('jinjex-customer');
+      const o = {
+        no: newOrderNo(), date: Date.now(), pre: !!pre, note: f.note.value.trim(), total: pre ? 0 : Bag.total(),
+        items: pre ? [{ id: pre.id, size: f.size.value, qty: 1 }] : Bag.items().map(it => ({ ...it, price: byProduct[it.id].price }))
+      };
+      orders = [o, ...orders].slice(0, 30);
+      store.set('jinjex-orders', orders);
+      window.open(whatsapp(orderText(o)), '_blank', 'noopener');
+      location.hash = `#/order/${o.no}`;   // leave the form first, then empty the cart
+      if (pre) Pre.set(pre.id, true); else Bag.clear();
+    });
+    return pre ? startTimers() : undefined;
+  }
+
+  function renderOrder(o) {
+    view.innerHTML = `
+      <div class="paper page"><section class="block narrow">
+        <h1 class="h-lg center">One last step</h1>
+        <p class="center">Press send in WhatsApp to place this order. If WhatsApp didn't open, use the button below.</p>
+        ${orderCard(o)}
+        <p class="center"><a class="contact" href="#/orders">See all my orders</a></p>
+      </section>${footer()}</div>`;
+  }
+  function renderOrders() {
+    view.innerHTML = `
+      <div class="paper page"><section class="block narrow">
+        <h1 class="h-lg center">My Orders</h1>
+        <p class="soft center">${orders.length ? 'Orders started on this device. For updates, message us in your WhatsApp chat.' : 'Orders you start on this device will show here.'}</p>
+        ${orders.map(orderCard).join('') || '<a class="pill pill-line more" href="#/shop">Go to the Shop</a>'}
+      </section>${footer()}</div>`;
+  }
+  function orderAgain(no) {
+    const o = orders.find(x => x.no === no), left = o.items.filter(it => byProduct[it.id]);
+    let added = 0;
+    left.forEach(it => { for (let n = 0; n < it.qty; n++) if (Bag.add(it.id, it.size, it.color)) added++; else break; });
+    if (added) openPanel('bag'); else if (!left.length) toast('These pieces are no longer available');
+  }
+
   /* ---------- Service, About, Account ---------- */
   function renderService() {
     view.innerHTML = `<div class="paper page"><div class="block narrow">${services('h1')}</div>${recentlyViewed()}${footer()}</div>`;
@@ -633,7 +776,7 @@
   }
 
   function renderAccount() {
-    const rows = [['Wishlist', '#/wishlist', Wish.ids.length], ['Pre Orders', '#/preorders', Pre.ids.length]];
+    const rows = [['My Orders', '#/orders', orders.length], ['Wishlist', '#/wishlist', Wish.ids.length], ['Pre Orders', '#/preorders', Pre.ids.length]];
     view.innerHTML = `
       <div class="paper page">
         <section class="block narrow">
@@ -642,6 +785,7 @@
           <ul class="rows">${rows.map(([t, h, n]) => `<li><a href="${h}"><span>${t}</span><span>${n}</span></a></li>`).join('')}
             <li><button type="button" data-open="bag"><span>Prestige Cart</span><span>${Bag.count()}</span></button></li>
             <li class="get-app"><button type="button" data-install><span>Get the App</span><span aria-hidden="true">+</span></button></li></ul>
+          ${store.get('jinjex-customer', null) ? '<button type="button" class="text-btn" data-forget>Delete my saved delivery details</button>' : ''}
         </section>
         ${recentlyViewed()}
         ${footer()}
@@ -659,7 +803,10 @@
      ========================================================= */
   let cleanup = null, routed = false;
   const header = $('.site-header');
-  function onScroll() { header.classList.toggle('solid', window.scrollY > 40); }
+  function onScroll() {
+    header.classList.toggle('solid', window.scrollY > 40);
+    document.documentElement.style.setProperty('--blur', Math.min(1, Math.max(0, window.scrollY / 140)).toFixed(2));   // deepens as you scroll
+  }
   window.addEventListener('scroll', onScroll, { passive: true });
 
   function route() {
@@ -667,8 +814,8 @@
     closePanels(true);
     pdp = null;
     const [page = '', id] = location.hash.replace(/^#\/?/, '').split('/');
-    const c = byCollection[id], p = byProduct[id], pre = byPreorder[id];
-    let title = '', bar = 'grey', menu = '', out;
+    const c = byCollection[id], p = byProduct[id], pre = byPreorder[id], order = orders.find(o => o.no === id);
+    let title = '', bar = 'grey', menu = page ? '' : 'Home', out;
     if (!page) out = renderHome();
     else if (page === 'collection' && c) { title = `${c.name} Collection`; bar = c.layout === 'colors' ? 'light' : 'dark'; menu = 'Shop'; renderCollection(c); }
     else if (page === 'product' && p) { title = `${byCollection[p.c].name} Collection`; bar = 'dark'; menu = 'Shop'; renderProduct(p); }
@@ -676,6 +823,9 @@
     else if (page === 'preorder' && pre) { title = `${pre.name} New Collection`; bar = 'dark'; menu = 'Pre Orders'; out = renderPreorder(pre); }
     else if (page === 'preorders') { title = menu = 'Pre Orders'; out = renderPreorders(); }
     else if (page === 'shop') { title = menu = 'Shop'; renderShop(); }
+    else if (page === 'checkout' && (!id || pre)) { title = pre ? 'Pre Orders' : 'Checkout'; menu = pre ? title : ''; out = renderCheckout(pre); }
+    else if (page === 'orders') { title = 'My Orders'; menu = 'My Account'; renderOrders(); }
+    else if (page === 'order' && order) { title = 'Your Order'; renderOrder(order); }
     else if (page === 'wishlist') { title = menu = 'Wishlist'; renderWishlist(); }
     else if (page === 'service') { title = menu = 'Service'; renderService(); }
     else if (page === 'about' || page === 'house') { title = menu = 'About'; renderAbout(); }
@@ -755,15 +905,15 @@
       closePanels();
       if (buying) buy();
     } else if ((el = t('[data-pre]'))) {
-      const p = byPreorder[el.dataset.pre], on = !Pre.has(p.id);
-      Pre.set(p.id, on);
+      const p = byPreorder[el.dataset.pre];   // only the cancel button carries data-pre
+      Pre.set(p.id, false);
+      window.open(whatsapp(`Hello JINJEX, please cancel my pre-order of *${p.name}*.\n\nName: ${customer.name || ''}`), '_blank', 'noopener');
       el.outerHTML = preButton(p, el.classList.contains('pill-accent') ? 'pill-accent' : 'pill-black');
-      $(`[data-pre="${p.id}"]`, view).focus();
-      window.open(whatsapp(on
-        ? `Hello JINJEX, I would like to pre-order:\n\n*${p.name}* (limited to ${p.limit})\n\nMy name: \nSize: \nDelivery address: `
-        : `Hello JINJEX, please cancel my pre-order of *${p.name}*.\n\nMy name: `), '_blank', 'noopener');
-      toast(`Press send in WhatsApp to ${on ? 'place' : 'cancel'} your pre-order`);
+      view.focus({ preventScroll: true });
+      toast('Press send in WhatsApp to cancel your pre-order');
     } else if (t('[data-install]')) install();
+    else if ((el = t('[data-again]'))) orderAgain(el.dataset.again);
+    else if (t('[data-forget]')) { store.drop('jinjex-customer'); customer = {}; renderAccount(); toast('Your details were deleted'); }
     else if ((el = t('[data-soon]'))) { e.preventDefault(); toast(el.dataset.soon); }
     else if ((el = t('[data-open]'))) { e.preventDefault(); openPanel(el.dataset.open); }
     else if (t('[data-close]')) closePanels();
@@ -835,7 +985,8 @@
     const total = () => items.reduce((a, it) => a + byProduct[it.id].price * it.qty, 0);
 
     function badge() { countEl.textContent = count(); countEl.hidden = !count(); }
-    function save() { store.set(KEY, items); badge(); render(); }
+    function save() { store.set(KEY, items); badge(); render(); summary(); }
+    function clear() { items.length = 0; save(); }
     function add(id, size, col) {
       if (!room(id)) { full(id); return false; }
       const found = items.find(it => it.id === id && it.size === size && it.color === col);
@@ -860,9 +1011,7 @@
           </div></li>`;
       }).join('') : '<li class="bag-empty">Your cart is empty.</li>';
       $('.bag-subtotal').textContent = naira(total());
-      $('.bag-total').hidden = $('#checkout-btn').hidden = $('.bag-note').hidden = !items.length;
-      $('.bag-sent').hidden = true;
-      $('#checkout-btn').href = whatsapp(orderText());
+      $('.bag-total').hidden = $('#checkout-btn').hidden = !items.length;
     }
     list.addEventListener('click', e => {
       const b = e.target.closest('[data-step], [data-rm]');
@@ -874,18 +1023,8 @@
       save();
       ((step && $(`[data-step="${step}"][data-k="${k}"]`, list)) || $('#panel-bag .panel-close')).focus();
     });
-    // The order is written out for the customer; it reaches us once they press send in WhatsApp.
-    function orderText() {
-      const lines = items.map((it, k) => {
-        const p = byProduct[it.id], c = COLORS.find(x => x.id === it.color) || COLORS[0];
-        return `${k + 1}. *${p.name}*\n   ${c.name}, size ${it.size}, quantity ${it.qty}\n   ${naira(p.price * it.qty)}`;
-      });
-      return `Hello JINJEX, I would like to order:\n\n${lines.join('\n\n')}\n\n*Subtotal: ${naira(total())}*\n\nMy name: \nDelivery address: `;
-    }
-    $('#checkout-btn').addEventListener('click', () => { $('.bag-sent').hidden = false; });
-    $('#clear-bag').addEventListener('click', () => { items.length = 0; save(); $('#panel-bag .panel-close').focus(); });
     badge();
-    return { add, render, count };
+    return { add, render, count, total, clear, items: () => items };
   })();
 
   /* ---------- Boot ---------- */

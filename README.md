@@ -14,7 +14,7 @@ Static site: plain HTML, CSS and JavaScript, no build step.
 Home slider, New (Zigan), Pre Orders, Shop, collections, products, Wishlist, Service, About, My Account, search and the Prestige Cart. Products always show in tier order, then by price.
 
 ## Orders
-Checkout, pre-orders and Contact Us open WhatsApp with the message already written. An order arrives only when the customer presses send; agree payment and delivery in the chat.
+Checkout and pre-orders collect the customer's name, phone and address, give the order a number, and open WhatsApp with the message already written. A copy stays in My Orders on the customer's own device. An order arrives only when the customer presses send; agree payment and delivery in the chat.
 
 ## Not connected yet
 Online payment, email sign-up, social links and member sign-in. The wishlist and reviews are saved only in the visitor's own browser.

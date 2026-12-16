@@ -75,6 +75,9 @@
         <button type="button" class="icon-btn" data-open="menu" aria-label="Open menu" aria-controls="panel-menu" aria-expanded="false">
           <svg viewBox="0 0 32 32"><path d="M2 8h28M2 16h28M2 24h28"/></svg>
         </button>
+        <a href="#/" class="icon-btn home-btn" aria-label="Home">
+          <svg viewBox="0 0 32 32"><path d="M4 15L16 4l12 11M7 12.5V28h18V12.5M13 28v-9h6v9"/></svg>
+        </a>
         <button type="button" class="icon-btn" data-home-only data-open="search" aria-label="Search" aria-controls="panel-search" aria-expanded="false">
           <svg viewBox="0 0 32 32"><circle cx="14" cy="14" r="9"/><path d="M21 21l8 8"/></svg>
         </button>
@@ -93,6 +96,8 @@
     </div>
     <div class="header-rule"></div>
   </header>
+
+  <div class="top-blur" aria-hidden="true"><i></i><i></i><i></i></div>
 
   <!-- ============ ROUTED VIEW ============ -->
   <main id="view" tabindex="-1"></main>
@@ -129,9 +134,7 @@
     <ul class="bag-items"></ul>
     <div class="bag-foot">
       <p class="bag-total"><span>Subtotal</span><span class="bag-subtotal"></span></p>
-      <a class="pill pill-white" id="checkout-btn" href="#" target="_blank" rel="noopener">Checkout</a>
-      <p class="bag-note">Your order opens in WhatsApp, ready to send to us.</p>
-      <p class="bag-note bag-sent" hidden>Sent your order? <button type="button" id="clear-bag">Empty the cart</button></p>
+      <a class="pill pill-white" id="checkout-btn" href="#/checkout" data-close>Checkout</a>
       <a class="pill pill-line-white" href="#/shop" data-close>Explore More</a>
     </div>
   </aside>
