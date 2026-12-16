@@ -1,3 +1,5 @@
 assets/img/originals
 README.md
 .env*
+node_modules
+scripts

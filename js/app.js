@@ -4,81 +4,36 @@
 (() => {
   'use strict';
 
-  /* ---------- Brand settings (edit here) ---------- */
-  const BRAND = 'JINJEX';
-  const WHATSAPP = '2348062113013';                           // receives orders: country code first, digits only
-  const SOCIAL = { instagram: '', facebook: '', tiktok: '' }; // full profile links
-  const TAGLINE = 'Where luxury meets confidence. Exclusive, high-end fashion for the fearless and refined.';
-  const IMG = 'assets/img/', SHOP = 'assets/shop/';
+  /* ---------- Catalogue (settings live in js/catalog.js) ---------- */
+  const { BRAND, WHATSAPP, SOCIAL, TAGLINE, IMG, SHOP, COLORS, SIZES, TIERS, COLLECTIONS, PRODUCTS, PREORDERS } = window.JINJEX;
   const whatsapp = text => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
   const naira = n => '₦' + n.toLocaleString('en-NG');
-
-  const COLORS = [
-    { id: 'black', name: 'Black', hex: '#0d0d0d', glow: '' },
-    { id: 'white', name: 'White', hex: '#ffffff', glow: '' },
-    { id: 'purple', name: 'Purple', hex: '#2c1650', glow: '#8d68d8' },
-    { id: 'maroon', name: 'Maroon', hex: '#451325', glow: '#c24a70' }
-  ];
-  const SIZES = ['XS', 'S', 'M', 'L', 'XL'];
-
-  const TIERS = {
-    lily: { name: 'Lily Prestige', emblem: 'lily.png' },
-    diamond: { name: 'Diamond Prestige', emblem: 'diamond.png' },
-    crown: { name: 'Crown Prestige', emblem: 'crown.png' }
-  };
-
-  // Listed in tier order: Lily, Diamond, Crown. `slide` puts a collection in the home slider.
-  const COLLECTIONS = [
-    { id: 'swagger', name: 'Swagger', tier: 'lily', layout: 'colors', slide: 'swagger.jpg', accent: '#1c1c1c', pos: 'center 30%', hero: SHOP + 'swagger-wide.jpg', desc: TAGLINE },
-    { id: 'nova', name: 'Nova', tier: 'lily', hero: SHOP + 'tee.jpg', heroPos: '50% 100%', desc: TAGLINE },
-    { id: 'moments', name: 'Moments', tier: 'diamond', slide: 'moments.jpg', accent: '#4a1630', pos: 'center 40%', hero: IMG + 'moments.jpg', heroPos: '50% 48%', desc: 'Drawn in deep plum and burnished ember, for the evenings worth remembering.' },
-    { id: 'albert', name: 'Albert', tier: 'crown', slide: 'albert.jpg', accent: '#2c1658', pos: 'center 40%', hero: IMG + 'albert.jpg', heroPos: '50% 42%', desc: 'The highest tier of the House. Seen through the keyhole, crowned in private.' }
-  ];
   const byCollection = Object.fromEntries(COLLECTIONS.map(c => [c.id, c]));
-
-  const CLIP = { img: SHOP + 'hl-clip.jpg', text: 'The J clip design' };
-  const LEATHER = { img: SHOP + 'hl-leather.jpg', text: 'Quality leather' };
-  const POCKET = { img: SHOP + 'hl-pocket.jpg', text: 'The J pocket Concept' };
-  const COAT = { src: SHOP + 'coat.jpg', pos: '50% 60%' };
-  const JEANS = { src: SHOP + 'trouser.jpg', pos: '50% 50%' };
-  const campaign = (file, pos, z = 1) => ({ src: IMG + file, pos, z });
-
-  // `limit` = pieces made (also the most one cart can hold). `video` = link to a product story video.
-  const PRODUCTS = [
-    { id: 'swagger-trouser', c: 'swagger', name: 'Swagger Trouser 1.0', price: 38000, images: [JEANS], highlights: [POCKET] },
-    { id: 'swagger-tshirt', c: 'swagger', name: 'Swagger T-shirt 2.0', price: 40500, images: [COAT], highlights: [CLIP, LEATHER] },
-    { id: 'swagger-vtop', c: 'swagger', name: 'Swagger V-Top 4.0', price: 45000, images: [JEANS] },
-    { id: 'swagger-coat', c: 'swagger', name: 'Swagger Coat 1.2', price: 65000, images: [COAT], highlights: [CLIP, LEATHER] },
-
-    { id: 'nova-trouser', c: 'nova', name: 'Nova Trouser 1.0', price: 38000, images: [JEANS], highlights: [POCKET] },
-    { id: 'nova-tshirt', c: 'nova', name: 'Nova T-shirt 2.0', price: 40500, limit: 10, images: [COAT, { src: CLIP.img }], highlights: [CLIP, LEATHER] },
-    { id: 'nova-vtop', c: 'nova', name: 'Nova V-Top 4.0', price: 45000, images: [JEANS] },
-    { id: 'nova-coat', c: 'nova', name: 'Nova Coat 1.2', price: 65000, images: [COAT], highlights: [CLIP, LEATHER] },
-
-    { id: 'skyline-tee', c: 'moments', name: 'Skyline Tee', price: 75000, images: [campaign('moments.jpg', '85% 50%', 1.3)] },
-    { id: 'horizon-cargo', c: 'moments', name: 'Horizon Cargo', price: 95000, images: [campaign('moments.jpg', '50% 75%', 1.1)] },
-    { id: 'moments-hoodie', c: 'moments', name: 'Afterglow Hoodie', price: 110000, images: [campaign('moments.jpg', '50% 45%')] },
-    { id: 'dusk-overshirt', c: 'moments', name: 'Dusk Overshirt', price: 125000, images: [campaign('moments.jpg', '20% 35%', 1.3)] },
-
-    { id: 'crown-slide', c: 'albert', name: 'Crown Slide', price: 150000, images: [campaign('albert.jpg', '50% 80%', 1.2)] },
-    { id: 'albert-lounge', c: 'albert', name: 'Albert Lounge Trouser', price: 185000, images: [campaign('albert.jpg', '50% 68%')] },
-    { id: 'lamplight-crew', c: 'albert', name: 'Lamplight Crewneck', price: 210000, images: [campaign('albert.jpg', '50% 20%')] },
-    { id: 'albert-hoodie', c: 'albert', name: 'Albert Keyhole Hoodie', price: 250000, images: [campaign('albert.jpg', '50% 42%', 1.15)] }
-  ];
-  // Always tier order, then price, whatever order items are added in above.
   const rank = Object.fromEntries(COLLECTIONS.map((c, i) => [c.id, i]));
-  PRODUCTS.sort((a, b) => rank[a.c] - rank[b.c] || a.price - b.price);
-  const byProduct = Object.fromEntries(PRODUCTS.map(p => [p.id, p]));
+  const byProduct = {}, byPreorder = {};
+  function index() {
+    PRODUCTS.sort((a, b) => rank[a.c] - rank[b.c] || a.price - b.price);   // always tier order, then price
+    [[byProduct, PRODUCTS], [byPreorder, PREORDERS]].forEach(([map, list]) => {
+      Object.keys(map).forEach(k => delete map[k]);
+      list.forEach(p => { map[p.id] = p; });
+    });
+  }
+  const BUILT_IN = Object.fromEntries([...PRODUCTS, ...PREORDERS].map(p => [p.id, p]));
 
-  // `closes` = when pre-orders end (Lagos time). The countdown on the page runs to this moment.
-  const PREORDERS = [
-    { id: 'zigan', name: 'Zigan', tier: 'lily', limit: 20, closes: '2026-12-31T23:59:00+01:00', accent: '#2c1650',
-      hero: SHOP + 'zigan.jpg', thumb: SHOP + 'zigan-card.jpg', desc: TAGLINE,
-      highlights: [POCKET, { img: SHOP + 'hl-zleather.jpg', text: 'High quality leather' }] },
-    { id: 'love', name: 'Love', limit: 20, closes: '2026-12-31T23:59:00+01:00', accent: '#451325',
-      hero: SHOP + 'love-card.jpg', thumb: SHOP + 'love-card.jpg', desc: TAGLINE, highlights: [] }
-  ];
-  const byPreorder = Object.fromEntries(PREORDERS.map(p => [p.id, p]));
+  // Puts the dashboard's names, prices, stock and photos over the built-in catalogue.
+  function applyCatalog(items) {
+    const merge = it => {
+      const base = BUILT_IN[it.id] || {}, own = (it.images || []).map(src => ({ src }));
+      const p = { ...base, id: it.id, name: it.name, limit: it.limit, stock: it.stock };
+      if (it.kind === 'preorder') return { ...p, closes: it.closes || base.closes, hero: own[0] ? own[0].src : base.hero, thumb: own[0] ? own[0].src : base.thumb };
+      return { ...p, c: it.c, price: it.price, images: own.length ? own : base.images || [{ src: byCollection[it.c].hero }] };
+    };
+    PRODUCTS.splice(0, PRODUCTS.length, ...items.filter(it => it.kind === 'product' && byCollection[it.c]).map(merge));
+    PREORDERS.splice(0, PREORDERS.length, ...items.filter(it => it.kind === 'preorder' && BUILT_IN[it.id]).map(merge));
+    index();
+  }
+  const soldOut = p => p.stock === 0;
+  const maxOf = p => Math.min(p.limit || 10, p.stock ?? 10);   // the most one cart can hold
 
   const MENU = [['Home', '#/'], ['New', '#/new'], ['Pre Orders', '#/preorders'], ['Shop', '#/shop'], ['Wishlist', '#/wishlist'], ['Service', '#/service'], ['About', '#/about'], ['My Account', '#/account']];
 
@@ -92,6 +47,9 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
     drop(k) { try { localStorage.removeItem(k); } catch { /* private mode */ } }
   };
+  const known = store.get('jinjex-catalog', null);
+  if (known) applyCatalog(known); else index();
+
   let toastTimer;
   function toast(msg) {
     const t = $('.toast');
@@ -181,7 +139,8 @@
   const stars = n => `<span class="stars" role="img" aria-label="${n ? n + ' out of 5 stars' : 'No rating yet'}">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}">${STAR}</i>`).join('')}</span>`;
 
   const Wish = {
-    ids: store.get('jinjex-wishlist', []).filter(id => byProduct[id]),
+    ids: store.get('jinjex-wishlist', []),
+    list() { return this.ids.map(id => byProduct[id]).filter(Boolean); },
     has(id) { return this.ids.includes(id); },
     toggle(id) {
       this.ids = this.has(id) ? this.ids.filter(x => x !== id) : [...this.ids, id];
@@ -190,11 +149,11 @@
     }
   };
   const Recent = {
-    ids: store.get('jinjex-recent', []).filter(id => byProduct[id]),
+    ids: store.get('jinjex-recent', []),
     add(id) { this.ids = [id, ...this.ids.filter(x => x !== id)].slice(0, 5); store.set('jinjex-recent', this.ids); }
   };
   const Pre = {
-    ids: store.get('jinjex-preorders', []).filter(id => byPreorder[id]),
+    ids: store.get('jinjex-preorders', []),
     has(id) { return this.ids.includes(id); },
     set(id, on) { this.ids = this.ids.filter(x => x !== id); if (on) this.ids.push(id); store.set('jinjex-preorders', this.ids); }
   };
@@ -209,7 +168,7 @@
 
   const card = (p, price) => `
     <article class="card">
-      <a href="#/product/${p.id}"><span class="card-media">${photo(p.images[0], '')}</span><span class="card-name">${esc(p.name)}${price ? `<small>${naira(p.price)}</small>` : ''}</span></a>
+      <a href="#/product/${p.id}"><span class="card-media">${photo(p.images[0], '')}${soldOut(p) ? '<em>Sold Out</em>' : ''}</span><span class="card-name">${esc(p.name)}${price ? `<small>${naira(p.price)}</small>` : ''}</span></a>
       ${heart(p)}
     </article>`;
   const grid = list => `<div class="grid">${list.map(p => card(p)).join('')}</div>`;
@@ -252,7 +211,7 @@
     </section>`;
 
   function recentlyViewed(exceptId) {
-    const list = Recent.ids.filter(id => id !== exceptId).slice(0, 4).map(id => byProduct[id]);
+    const list = Recent.ids.filter(id => id !== exceptId && byProduct[id]).slice(0, 4).map(id => byProduct[id]);
     return list.length ? `<section class="block ruled"><h2 class="h-md center">Recently Viewed</h2>${grid(list)}</section>` : '';
   }
 
@@ -447,7 +406,7 @@
   }
 
   function renderWishlist() {
-    const list = Wish.ids.map(id => byProduct[id]);
+    const list = Wish.list();
     view.innerHTML = `
       <div class="paper page">
         <section class="block"><h1 class="h-md center">Embrace your heart desires</h1>
@@ -478,7 +437,7 @@
             <h1 class="buy-name">${esc(p.name)}</h1>
             <div class="buy-price"><span>${naira(p.price)}</span>${heart(p)}</div>
             <button type="button" class="chip chip-wide" data-tab-go><span>Reviews</span>${stars(mine ? mine.stars : 0)}</button>
-            <button type="button" class="pill pill-black" data-buy>Buy Now</button>
+            <button type="button" class="pill pill-black" data-buy ${soldOut(p) ? 'disabled' : ''}>${soldOut(p) ? 'Sold Out' : 'Buy Now'}</button>
             <div class="tabs" role="tablist" aria-label="Product information">
               ${[['details', 'Product Details'], ['reviews', 'Reviews'], ['services', 'Services']].map(([id, t], i) =>
                 `<button type="button" role="tab" id="tab-${id}" aria-controls="pane-${id}" aria-selected="${!i}" tabindex="${i ? -1 : 0}">${t}</button>`).join('')}
@@ -572,12 +531,12 @@
   }
   const timer = p => `<span class="timer"><span class="sr-only">Time left: </span><span data-timer="${p.id}">${timeLeft(p)}</span></span>`;
   function preButton(p, cls) {
-    const on = Pre.has(p.id), closed = timeLeft(p) === 'Closed';
+    const on = Pre.has(p.id), closed = timeLeft(p) === 'Closed' || soldOut(p);
     if (!on && !closed) return `<a class="pill ${cls}" href="#/checkout/${p.id}" style="--bg:${p.accent}">Prestige Pre-order</a>`;
-    return `<button type="button" class="pill ${cls}" data-pre="${p.id}" style="--bg:${p.accent}" ${closed && !on ? 'disabled' : ''}>${on ? 'Cancel Pre Order' : 'Pre-order Closed'}</button>`;
+    return `<button type="button" class="pill ${cls}" data-pre="${p.id}" style="--bg:${p.accent}" ${closed && !on ? 'disabled' : ''}>${on ? 'Cancel Pre Order' : soldOut(p) ? 'Sold Out' : 'Pre-order Closed'}</button>`;
   }
   function startTimers() {
-    const t = setInterval(() => $$('[data-timer]', view).forEach(el => { el.textContent = timeLeft(byPreorder[el.dataset.timer]); }), 15000);
+    const t = setInterval(() => $$('[data-timer]', view).forEach(el => { const p = byPreorder[el.dataset.timer]; if (p) el.textContent = timeLeft(p); }), 15000);
     return () => clearInterval(t);
   }
 
@@ -645,7 +604,7 @@
   let customer = store.get('jinjex-customer', {});   // saved on the device only if they ask us to
 
   const orderLine = it => {
-    const p = byProduct[it.id] || byPreorder[it.id] || { name: it.id };
+    const p = it.name ? it : byProduct[it.id] || byPreorder[it.id] || { name: it.id };
     const c = COLORS.find(x => x.id === it.color);
     return { name: p.name, detail: [c && c.name, `size ${it.size}`, `quantity ${it.qty}`].filter(Boolean).join(', '), price: it.price ? naira(it.price * it.qty) : '' };
   };
@@ -662,6 +621,19 @@
       `Name: ${customer.name || ''}\nPhone: ${customer.phone || ''}\nDelivery address: ${[customer.address, customer.state].filter(Boolean).join(', ')}`,
       o.note ? `Note: ${o.note}` : ''
     ].filter(Boolean).join('\n\n');
+  }
+  // Gives the dashboard a copy of the order. WhatsApp never waits for this; if the connection
+  // drops, it is sent again on the next visit (for up to a day).
+  async function record(order) {
+    if (order) store.set('jinjex-unsent', [...store.get('jinjex-unsent', []), { at: Date.now(), order }]);
+    for (const u of store.get('jinjex-unsent', [])) {
+      let done = Date.now() - u.at > 864e5;
+      if (!done) try {
+        const r = await fetch('/api/order', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(u.order) });
+        done = r.ok || r.status === 400;
+      } catch { /* offline */ }
+      if (done) store.set('jinjex-unsent', store.get('jinjex-unsent', []).filter(x => x.order.no !== u.order.no));
+    }
   }
   const orderCard = o => `
     <article class="order">
@@ -692,7 +664,7 @@
         <p class="soft">Add a piece and come back to check out.</p><a class="pill pill-line more" href="#/shop">Go to the Shop</a></section>${footer()}</div>`;
       return;
     }
-    if (pre && timeLeft(pre) === 'Closed') { location.replace(`#/preorder/${pre.id}`); return; }
+    if (pre && (timeLeft(pre) === 'Closed' || soldOut(pre))) { location.replace(`#/preorder/${pre.id}`); return; }
     const field = (name, label, attrs) => `<label>${label}<input name="${name}" required value="${esc(customer[name] || '')}" ${attrs} /></label>`;
     view.innerHTML = `
       <div class="paper page">
@@ -708,11 +680,12 @@
           <label>Note (optional)<textarea name="note" rows="2" maxlength="300"></textarea></label>
           <label class="check"><input type="checkbox" name="remember" ${store.get('jinjex-customer', null) ? 'checked' : ''} /><span>Remember my details on this device</span></label>
           <button type="submit" class="pill pill-black">Send Order on WhatsApp</button>
-          <p class="soft center small">WhatsApp opens with your order written out. Press send there to place it.</p>
+          <p class="soft center small">WhatsApp opens with your order written out. Press send there to place it. JINJEX keeps your order and delivery details to fulfil it.</p>
         </form>
         ${footer()}
       </div>`;
     if (!pre) summary();
+    refreshCatalog(true);   // make sure the price and stock shown here are current
     $('.checkout', view).addEventListener('submit', e => {
       e.preventDefault();
       const f = e.target.elements;
@@ -721,10 +694,11 @@
       if (f.remember.checked) store.set('jinjex-customer', customer); else store.drop('jinjex-customer');
       const o = {
         no: newOrderNo(), date: Date.now(), pre: !!pre, note: f.note.value.trim(), total: pre ? 0 : Bag.total(),
-        items: pre ? [{ id: pre.id, size: f.size.value, qty: 1 }] : Bag.items().map(it => ({ ...it, price: byProduct[it.id].price }))
+        items: pre ? [{ id: pre.id, name: pre.name, size: f.size.value, qty: 1 }] : Bag.items().map(it => ({ ...it, name: byProduct[it.id].name, price: byProduct[it.id].price }))
       };
       orders = [o, ...orders].slice(0, 30);
       store.set('jinjex-orders', orders);
+      record({ no: o.no, pre: o.pre, note: o.note, total: o.total, customer, items: o.items.map(({ id, size, color, qty }) => ({ id, size, color, qty })) });
       window.open(whatsapp(orderText(o)), '_blank', 'noopener');
       location.hash = `#/order/${o.no}`;   // leave the form first, then empty the cart
       if (pre) Pre.set(pre.id, true); else Bag.clear();
@@ -776,7 +750,7 @@
   }
 
   function renderAccount() {
-    const rows = [['My Orders', '#/orders', orders.length], ['Wishlist', '#/wishlist', Wish.ids.length], ['Pre Orders', '#/preorders', Pre.ids.length]];
+    const rows = [['My Orders', '#/orders', orders.length], ['Wishlist', '#/wishlist', Wish.list().length], ['Pre Orders', '#/preorders', Pre.ids.filter(id => byPreorder[id]).length]];
     view.innerHTML = `
       <div class="paper page">
         <section class="block narrow">
@@ -819,6 +793,7 @@
     if (!page) out = renderHome();
     else if (page === 'collection' && c) { title = `${c.name} Collection`; bar = c.layout === 'colors' ? 'light' : 'dark'; menu = 'Shop'; renderCollection(c); }
     else if (page === 'product' && p) { title = `${byCollection[p.c].name} Collection`; bar = 'dark'; menu = 'Shop'; renderProduct(p); }
+    else if (page === 'new' && !PREORDERS.length) { title = menu = 'New'; renderShop(); }
     else if (page === 'new') { title = `${PREORDERS[0].name} New Collection`; bar = 'dark'; menu = 'New'; out = renderPreorder(PREORDERS[0]); }
     else if (page === 'preorder' && pre) { title = `${pre.name} New Collection`; bar = 'dark'; menu = 'Pre Orders'; out = renderPreorder(pre); }
     else if (page === 'preorders') { title = menu = 'Pre Orders'; out = renderPreorders(); }
@@ -976,16 +951,26 @@
      ========================================================= */
   const Bag = (() => {
     const KEY = 'jinjex-bag', list = $('.bag-items'), countEl = $('.bag-count');
-    const items = store.get(KEY, []).filter(it => byProduct[it.id]).map(it => ({ color: 'black', ...it }));
+    const items = store.get(KEY, []).map(it => ({ color: 'black', ...it }));
     const count = () => items.reduce((a, b) => a + b.qty, 0);
-    const max = id => byProduct[id].limit || 10;
+    const max = id => maxOf(byProduct[id]);
     const room = id => items.filter(it => it.id === id).reduce((a, b) => a + b.qty, 0) < max(id);
-    const full = id => toast(`You can add up to ${max(id)} of this piece`);
+    const full = id => toast(max(id) ? `You can add up to ${max(id)} of this piece` : 'This piece is sold out');
 
     const total = () => items.reduce((a, it) => a + byProduct[it.id].price * it.qty, 0);
 
     function badge() { countEl.textContent = count(); countEl.hidden = !count(); }
     function save() { store.set(KEY, items); badge(); render(); summary(); }
+    // Drops pieces that are gone and trims quantities to what is left in stock.
+    function tidy() {
+      const before = JSON.stringify(items), used = {};
+      for (let k = items.length - 1; k >= 0; k--) if (!byProduct[items[k].id]) items.splice(k, 1);
+      items.forEach(it => { it.qty = Math.min(it.qty, max(it.id) - (used[it.id] || 0)); used[it.id] = (used[it.id] || 0) + it.qty; });
+      for (let k = items.length - 1; k >= 0; k--) if (items[k].qty < 1) items.splice(k, 1);
+      const changed = JSON.stringify(items) !== before;
+      if (changed) { save(); toast('Your cart was updated to match what is in stock'); }
+      return changed;
+    }
     function clear() { items.length = 0; save(); }
     function add(id, size, col) {
       if (!room(id)) { full(id); return false; }
@@ -1023,13 +1008,36 @@
       save();
       ((step && $(`[data-step="${step}"][data-k="${k}"]`, list)) || $('#panel-bag .panel-close')).focus();
     });
+    for (let k = items.length - 1; k >= 0; k--) if (!byProduct[items[k].id]) items.splice(k, 1);
     badge();
-    return { add, render, count, total, clear, items: () => items };
+    return { add, render, count, total, clear, tidy, items: () => items };
   })();
+
+  /* ---------- Live prices and stock ---------- */
+  async function refreshCatalog(now) {
+    try {
+      const r = await fetch('/api/catalog' + (now ? '?t=' + Math.floor(Date.now() / 20000) : ''));
+      if (!r.ok) return;
+      const { items } = await r.json();
+      if (!Array.isArray(items) || JSON.stringify(items) === JSON.stringify(store.get('jinjex-catalog', null))) return;
+      store.set('jinjex-catalog', items);
+      applyCatalog(items);
+      Bag.tidy();
+      const page = document.body.dataset.page;
+      if (page === 'checkout') { summary(); return; }        // never wipe a half-filled form
+      if (page === 'order' || openEl || view.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      const y = window.scrollY;
+      route();
+      window.scrollTo({ top: y, behavior: 'instant' });
+    } catch { /* offline or not deployed with the API: keep the catalogue we have */ }
+  }
 
   /* ---------- Boot ---------- */
   window.addEventListener('hashchange', route);
   route();
+  refreshCatalog();
+  record();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshCatalog(); });
 
   // Offline support + "Add to Home Screen" (served over https or localhost only)
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

@@ -2,11 +2,12 @@
    Pages, scripts and styles: network first (always fresh when online), cache as fallback.
    Images and fonts: served from cache, refreshed in the background.
    Bump VERSION when you want every visitor's cache cleared. */
-const VERSION = 'jinjex-v6';
+const VERSION = 'jinjex-v7';
 const SHELL = [
   './',
   'index.html',
   'css/style.css',
+  'js/catalog.js',
   'js/app.js',
   'manifest.webmanifest',
   'assets/icons/icon-192.png',
@@ -47,6 +48,7 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const sameOrigin = url.origin === self.location.origin;
+  if (sameOrigin && (url.pathname.startsWith('/admin') || url.pathname.startsWith('/api/admin') || url.search.startsWith('?t='))) return;   // the dashboard is never stored
   const isFont = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if (!sameOrigin && !isFont) return;
 
